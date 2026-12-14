@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recall Pilot prototype</title>
+<meta name="claude:search" content="Interactive prototype of a weekly recall dashboard for a medical practice assistant. The user reviews fictional patients due for a health check-up, including rare visitors, sees rule-based review checks, filters and searches the list, previews one draft reminder, simulates sending, and tracks status. Looks like calm practice software with key figures, a worklist table and an activity log.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* VOICE: clinical, calm, trustworthy practice software; every number explains itself.
+   IDEA: the MFA's weekly recall worklist, with a dashboard strip that answers "how much work, how safe, how much room".
+   PICTURE: the key figures and the worklist itself, at the top.
+   COLOUR and TYPE: off-white ground, ink #17233a, one blue action #1f56c9, amber for "check", orange only for "simulated"; Space Grotesk figures, Atkinson Hyperlegible text.
+   LAYOUT: banner, header with controls, KPI strip, toolbar, table, sticky action bar; stacks on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f9,#0e131b);--card:light-dark(#ffffff,#161d28);--ink:light-dark(#17233a,#e6ebf2);
+--soft:light-dark(#56627a,#9eabc0);--line:light-dark(#dfe3ea,#2a3443);--blue:light-dark(#1f56c9,#86a9ff);
+--blueBg:light-dark(#e9f0fd,#1b2a48);--sim:light-dark(#8a4b00,#ffc27a);--simBg:light-dark(#fff3e3,#33240f);
+--chk:light-dark(#7a5200,#ffd27a);--chkBg:light-dark(#fff7df,#2f2610);
+--bad:light-dark(#b3261e,#ff9b93);--badBg:light-dark(#fdecea,#3a1816);--ok:light-dark(#1e6b3a,#8fdcab);--okBg:light-dark(#e8f5ec,#14301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Atkinson Hyperlegible',Verdana,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.sim{background:var(--simBg);color:var(--sim);padding:9px max(3vw,16px);font-size:14px;border-bottom:1px solid var(--line)}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;padding:18px max(3vw,16px) 10px}
+h1{font:700 30px/1.1 'Space Grotesk',Arial,sans-serif;margin:0}
+h2{font:700 18px/1.2 'Space Grotesk',Arial,sans-serif;margin:0 0 10px}
+.sub{color:var(--soft);margin:4px 0 0;font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;white-space:nowrap}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0e131b);font-weight:700}
+.btn.small{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+select,input[type=search]{min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--card);padding:0 12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{min-height:42px;border:0;background:none;padding:0 14px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--blue);color:light-dark(#fff,#0e131b);font-weight:700}
+.timer{font:500 16px 'Space Grotesk',monospace;font-variant-numeric:tabular-nums;color:var(--soft);min-width:52px}
+main{padding:6px max(3vw,16px) 130px;max-width:1400px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .n{font:700 34px/1.1 'Space Grotesk',Arial,sans-serif;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--soft);font-size:14px}
+.kpi.chk .n{color:var(--chk)}.kpi.ready .n{color:var(--blue)}
+.meter{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--blue);transition:width .35s ease}
+.meter.over i{background:var(--bad)}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.brow{display:grid;grid-template-columns:9.5em minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.brow .tr{height:14px;background:var(--bg);border-radius:7px;overflow:hidden}
+.brow .tr i{display:block;height:100%;background:var(--blue);border-radius:7px;transition:width .4s ease}
+.brow .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:none;cursor:pointer;font-size:14px}
+.chip[aria-pressed=true]{background:var(--blueBg);border-color:var(--blue);font-weight:700}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--soft);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th button{background:none;border:0;padding:0;cursor:pointer;font-weight:700;color:inherit}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.off td{color:var(--soft)}
+tr.sel td{background:var(--blueBg)}
+tr.flag td:first-child{box-shadow:inset 4px 0 var(--chk)}
+tr.fresh td{animation:fresh .6s ease}
+@keyframes fresh{from{background:var(--okBg)}}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue);cursor:pointer}
+input[type=checkbox]:disabled{cursor:not-allowed}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;border:1px solid var(--line);white-space:nowrap;margin:1px 2px 1px 0}
+.tag.dmp{background:var(--blueBg);border-color:transparent}
+.tag.no{color:var(--bad);border-color:currentColor}
+.tag.chk{background:var(--chkBg);color:var(--chk);border-color:transparent}
+.tag.ok{background:var(--okBg);color:var(--ok);border-color:transparent}
+.muted{color:var(--soft);font-size:13px}
+.link{background:none;border:0;color:var(--blue);text-decoration:underline;cursor:pointer;min-height:36px;padding:0 4px;white-space:nowrap}
+tr.detail td{background:var(--bg);padding:14px 16px 16px 52px}
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.why h3{font-size:13px;color:var(--soft);margin:0 0 4px}
+.empty{padding:56px 24px;text-align:center}
+.empty h2{font-size:24px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px max(3vw,16px);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 -6px 20px light-dark(#17233a14,#0006);z-index:5}
+.notice{margin:0 0 12px;padding:12px 16px;border-radius:10px;background:var(--okBg)}
+.notice.chk{background:var(--chkBg)}.notice.bad{background:var(--badBg)}
+details{margin-top:14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.log{list-style:none;margin:0;padding:0 14px 10px;font-size:14px;max-height:240px;overflow:auto}
+.log li{padding:6px 0;border-bottom:1px solid var(--line)}
+.log time{color:var(--soft);font-variant-numeric:tabular-nums;margin-right:10px}
+.split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;padding:20px}
+.msg{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:18px;font-size:18px;max-width:60ch}
+.phone{max-width:360px;border:10px solid var(--ink);border-radius:30px;padding:28px 14px;background:var(--bg)}
+.bubble{background:var(--card);border-radius:16px 16px 16px 4px;padding:12px 14px;font-size:15px;box-shadow:0 1px 2px #0002}
+.st{font-weight:700;white-space:nowrap}.st.ok{color:var(--ok)}.st.bad{color:var(--bad)}.st.wait{color:var(--soft)}
+.prog{height:12px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 14px}
+.prog i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s linear}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;z-index:9;max-width:calc(100% - 32px)}
+.toast[hidden]{display:none}
+.toast button{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font-weight:700;min-height:36px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:24px;max-width:460px;width:calc(100% - 32px)}
+dialog::backdrop{background:#0008}
+.radios{display:grid;gap:4px;margin:14px 0 18px}
+.radios label{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}
+.radios input{width:20px;height:20px;accent-color:var(--blue)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.why{grid-template-columns:1fr}}
+@media(max-width:760px){.charts,.split{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft);font-size:13px}.stack td:empty{display:none}td.num{text-align:start}tr.detail td{padding-left:12px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="sim" role="note"><b>Prototype.</b> Every patient, date, note and appointment slot is fictional. Reading from T2med, sending and booking are <b>simulated</b>. Health check-ups only. The list takes every eligible patient, also those who rarely visit, without assigning recalls one by one. The review checks are fixed rules, not AI.</div>
+<header>
+  <div>
+    <h1 id="title">Recall worklist</h1>
+    <p class="sub" id="subtitle"></p>
+  </div>
+  <div class="tools">
+    <span class="sub">Rules</span>
+    <div class="seg" role="group" aria-label="Rule set">
+      <button type="button" data-rules="baseline" aria-pressed="false">Baseline: due rule only</button>
+      <button type="button" data-rules="improved" aria-pressed="true">Improved: + review checks</button>
+    </div>
+    <select id="scen" aria-label="Demo scenario">
+      <option value="week">Normal week</option>
+      <option value="backlog">First run (backlog)</option>
+      <option value="empty">Nobody due</option>
+    </select>
+    <button class="btn" id="timerBtn" type="button">Start test timer</button>
+    <span class="timer" id="timer" aria-live="off">00:00</span>
+  </div>
+</header>
+<main id="app"></main>
+<div class="bar" id="bar"></div>
+<div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <form method="dialog" id="dlgForm">
+    <h2 id="dlgTitle">Remove from this week's list</h2>
+    <p class="sub" id="dlgWho"></p>
+    <div class="radios" id="reasons"></div>
+    <div class="tools">
+      <button class="btn primary" value="ok" type="submit">Remove</button>
+      <button class="btn" value="cancel" type="submit" formnovalidate>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+{
+/* ---------- fictional data ---------- */
+const REASONS=['Moved away','Deceased','Already booked','Duplicate record','Other'];
+const SLOTS=12;                                   // fictional free check-up slots per week (Q5 unknown)
+// id, name, age, date of birth, last check-up, registered, consent, channel, contact, record note, last visit for any reason
+const BASE=[
+['p01','Ernst Huber',68,'1958-04-11','2022-03-14','2015-01-10',1,'SMS','0151 2231 4471','','2025-02-10'],
+['p02','Monika Seidl',59,'1967-08-02','2021-09-15','2012-05-03',1,'SMS','0160 9932 1180','','2026-11-20'],
+['p03','Johann Maier',74,'1952-01-20','2020-05-21','2009-03-12',0,'','','','2024-06-01'],
+['p04','Sabine Gruber',47,'1979-03-08',null,'2024-01-01',1,'E-mail','s.gruber@example.org','','2024-01-01'],
+['p05','Thomas Wimmer',52,'1974-07-19','2022-09-30','2011-06-21',1,'SMS','0172 4410 9923','Said at the counter: moving to Hamburg at the end of December','2026-11-28'],
+['p06','Anna Lechner',38,'1988-11-02',null,'2023-02-15',1,'E-mail','a.lechner@example.org','','2023-02-15'],
+['p07','Franz Moser',81,'1945-05-27','2022-06-10','2004-09-01',1,'SMS','0176 3321 0098','Appointment booked for 14.01.2027','2026-12-02'],
+['p08','Petra Bauer',63,'1963-02-14','2022-11-05','2010-02-02',0,'','','','2025-05-05'],
+['p09','Michael Hofer',45,'1981-09-09','2022-01-19','2016-08-15',1,'SMS','0171 23','','2023-07-07'],
+['p10','Gertraud Stadler',77,'1949-12-01','2021-07-28','2001-01-15',1,'SMS','0151 7788 2201','','2026-10-14'],
+['p11','Lukas Berger',29,'1997-06-16',null,'2024-04-03',1,'E-mail','lukas.b@example.org','New patient since 2024','2024-04-03'],
+['p12','Rosa Pichler',66,'1960-10-22','2022-08-11','2008-11-30',1,'SMS','0162 5511 2093','','2025-08-11'],
+['p13','Josef Huber',66,'1960-02-03','2022-05-23','2007-04-18',1,'SMS','0170 8812 3345','','2024-11-23'],
+['p14','Josef Hueber',66,'1960-02-03',null,'2023-06-01',1,'SMS','0170 8812 3345','','2023-06-01'],
+['p15','Claudia Fischer',55,'1971-04-25','2022-07-15','2013-07-07',1,'E-mail','c.fischer@example.org','','2025-01-15'],
+['p16','Walter Schmid',72,'1954-08-30','2022-12-02','2006-10-10',0,'','','','2026-09-09'],
+['p17','Katharina Wolf',41,'1985-01-12','2022-02-20','2017-03-03',1,'SMS','0157 3345 6612','','2022-02-20'],
+['p18','Stefan Reiter',58,'1968-03-03','2021-08-01','2014-02-14',1,'SMS','0152 9087 1123','','2024-03-03'],
+['p19','Maria Ebner',49,'1977-05-05','2022-10-07','2018-09-09',1,'E-mail','m.ebner@example.org','','2025-10-07'],
+['p20','Hans Kern',85,'1941-09-18','2022-07-03','1999-12-01',1,'SMS','0159 2211 7734','','2026-07-03']];
+const FIRST=['Anton','Brigitte','Christian','Doris','Elisabeth','Florian','Gabriele','Heinrich','Ingrid','Jürgen','Karin','Leopold','Martina','Norbert','Olga','Peter','Renate','Sebastian','Theresa','Ulrich'];
+const LAST=['Aigner','Brunner','Danner','Eder','Fuchs','Gassner','Haas','Kainz','Lindner','Mayr','Niedermeier','Obermaier','Pfeiffer','Rauch','Sommer','Thaler','Unterberger','Vogl','Weber','Zeller'];
+
+/* ---------- dates (all UTC, ISO yyyy-mm-dd) ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const P=s=>s.split('-').map(Number);
+const iso=(y,m,d)=>`${y}-${pad(m)}-${pad(d)}`;
+const addY=(s,n)=>{const[y,m,d]=P(s);return iso(y+n,m,d)};
+const addM=(s,n)=>{const[y,m,d]=P(s);const t=y*12+(m-1)+n;return iso(Math.floor(t/12),t%12+1,d)};
+const addD=(s,n)=>{const[y,m,d]=P(s);return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10)};
+const fmt=s=>{if(!s)return'never';const[y,m,d]=P(s);return `${pad(d)}.${pad(m)}.${y}`};
+const months=(a,b)=>{const[y1,m1,d1]=P(a),[y2,m2,d2]=P(b);return (y2-y1)*12+(m2-m1)-(d2<d1?1:0)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- the due rule (baseline) ---------- */
+function dueInfo(p){
+  if(!p.last&&p.age<35) return {due:p.reg,why:`Aged 18–34: one check-up. None recorded since registration on ${fmt(p.reg)}.`};
+  if(!p.last) return {due:p.reg,why:`Aged 35+: check-up every 3 years. None recorded since registration on ${fmt(p.reg)}.`};
+  return {due:addY(p.last,3),why:`Aged 35+: check-up every 3 years. Last check-up ${fmt(p.last)} + 3 years = due since ${fmt(addY(p.last,3))}.`};
+}
+function mk(r){const p={id:r[0],name:r[1],age:r[2],dob:r[3],last:r[4],reg:r[5],consent:!!r[6],channel:r[7],contact:r[8],note:r[9],visit:r[10],fixed:false};Object.assign(p,dueInfo(p));return p}
+const rare=p=>months(p.visit,S.today)>=12;   // no visit for any reason in 12 months: the T2med counter message never fires
+function backlog(){
+  const out=BASE.map(mk);
+  for(let i=0;i<64;i++){
+    const never=i%3===0,age=20+((i*37)%66);
+    const last=never?null:iso(2018+(i%5),1+(i*5)%12,1+(i*7)%27),reg=iso(2015+(i%9),1+(i%12),1+(i%27));
+    const visit=i%3===1?iso(2026,1+(i%11),1+(i*3)%27):(last||reg);
+    const ch=i%4===1?'':(i%2?'SMS':'E-mail');
+    const contact=ch==='SMS'?`0151 ${pad(10+i)}${pad(i%97)} ${String(1000+i*37).slice(0,4)}`:ch?`patient${i}@example.org`:'';
+    out.push(mk([`b${i}`,`${FIRST[i%20]} ${LAST[(i*7)%20]}`,age,iso(2026-age,1+(i%12),1+(i%27)),last,reg,i%4!==1,ch,contact,'',visit]));
+  }
+  return out;
+}
+
+/* ---------- review checks (improved rule) ---------- */
+const validContact=p=>p.fixed||(p.channel==='SMS'?/^01[5-7]\d{8,9}$/.test(p.contact.replace(/\s/g,'')):p.channel==='E-mail'?/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.contact):false);
+function checks(p){
+  if(S.rules!=='improved')return[];
+  const f=[];
+  if(/moving|moved|relocat/i.test(p.note))f.push({k:'move',t:'Record note says the patient is moving away',r:'Moved away'});
+  if(/booked|appointment/i.test(p.note))f.push({k:'booked',t:'An appointment is already booked',r:'Already booked'});
+  if(/deceased|died/i.test(p.note))f.push({k:'dead',t:'Record note mentions death',r:'Deceased'});
+  const twin=S.dupOf[p.id];if(twin)f.push({k:'dup',t:`Possible duplicate of ${twin} (same date of birth and contact)`,r:'Duplicate record'});
+  if(p.consent&&p.channel&&!validContact(p))f.push({k:'contact',t:'Mobile number looks invalid (too short)',r:null});
+  if(!p.last&&p.age<35)f.push({k:'new',t:'Check-up may have been done at a previous practice',r:null});
+  return f.filter(x=>!S.ack.has(p.id+':'+x.k));
+}
+function findDups(list){const seen={},dup={};for(const p of list){if(!p.contact)continue;const key=p.dob+'|'+p.contact.replace(/\s/g,'');if(seen[key])dup[p.id]=seen[key];else seen[key]=p.name}return dup}
+const contactable=p=>p.consent&&!!p.channel;
+const ready=p=>contactable(p)&&checks(p).length===0;
+const mask=p=>!p.contact?'–':p.channel==='SMS'?`•••• ${p.contact.replace(/\s/g,'').slice(-4)}`:p.contact.replace(/^(.).*(@.*)$/,'$1•••$2');
+
+/* ---------- state ---------- */
+let S={rules:'improved'};
+function reset(scen){
+  const list=scen==='empty'?[]:scen==='backlog'?backlog():BASE.map(mk);
+  Object.assign(S,{scen,today:'2026-12-09',week:50,step:'list',list,sel:new Set(),removed:{},ack:new Set(),open:new Set(),
+    filter:'all',q:'',sort:{k:'due',d:1},results:null,booked:new Set(),hidden:0,log:[],dupOf:findDups(list)});
+  log(`List built: ${list.length} patients due (week ${S.week}).`);
+  render();
+}
+function log(t){const d=new Date();S.log.unshift({t,at:`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`})}
+const active=()=>S.list.filter(p=>!S.removed[p.id]);
+function shown(){
+  let l=active();
+  const f=S.filter;
+  if(f==='rare')l=l.filter(rare);
+  if(f==='check')l=l.filter(p=>contactable(p)&&checks(p).length);
+  if(f==='ready')l=l.filter(ready);
+  if(f==='no')l=l.filter(p=>!contactable(p));
+  if(S.q)l=l.filter(p=>p.name.toLowerCase().includes(S.q.toLowerCase()));
+  const {k,d}=S.sort;
+  return l.slice().sort((a,b)=>(k==='name'?a.name.localeCompare(b.name):k==='visit'?(a.visit<b.visit?-1:1):a.due<b.due?-1:a.due>b.due?1:0)*d);
+}
+
+/* ---------- rendering ---------- */
+const app=document.getElementById('app'),bar=document.getElementById('bar');
+function render(){
+  document.querySelectorAll('[data-rules]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rules===S.rules));
+  document.getElementById('subtitle').textContent=`Health check-up recall · Praxis Dr. Balan · Week ${S.week} · as of ${fmt(S.today)}`;
+  if(S.step==='list')renderList();else if(S.step==='preview')renderPreview();else renderStatus();
+}
+function kpis(){
+  const a=active(),r=a.filter(ready),c=a.filter(p=>contactable(p)&&checks(p).length),n=a.filter(p=>!contactable(p));
+  const s=S.sel.size,w=Math.min(100,s/SLOTS*100);
+  const meter=`<div class="muted"><b>${s}</b> of ${SLOTS} free check-up slots</div><div class="meter ${s>SLOTS?'over':''}"><i style="width:${w}%"></i></div>`;
+  return `<section class="kpis" aria-label="Key figures" aria-live="polite">
+    <div class="kpi"><div class="n">${a.length}</div><div class="l">due this week</div></div>
+    <div class="kpi ready"><div class="n">${r.length}</div><div class="l">ready to remind</div></div>
+    <div class="kpi chk"><div class="n">${S.rules==='improved'?c.length:'–'}</div><div class="l">${S.rules==='improved'?'need a check first':'checks are off (baseline)'}</div></div>
+    <div class="kpi"><div class="n">${n.length}</div><div class="l">no consent or contact</div></div>
+    <div class="kpi"><div class="l">Selected vs. free slots (fictional)</div>${meter}</div>
+  </section>`;
+}
+function renderList(){
+  document.getElementById('title').textContent=S.week>50?'Recall worklist: next week':'Recall worklist';
+  if(!S.list.length){
+    app.innerHTML=kpis()+`<div class="panel empty"><h2>Nobody is due this week</h2><p class="sub">No patient became due for a check-up since the last list. Nothing to do.</p></div>`;
+    bar.innerHTML=`<span class="sub">0 selected</span><button class="btn primary" disabled>Preview reminder</button>`;return;
+  }
+  const a=active(),list=shown(),rem=Object.keys(S.removed).length;
+  const cnt=f=>({all:a.length,ready:a.filter(ready).length,check:a.filter(p=>contactable(p)&&checks(p).length).length,rare:a.filter(rare).length,no:a.filter(p=>!contactable(p)).length}[f]);
+  const chip=(f,l)=>(f==='check'&&S.rules!=='improved')?'':`<button class="chip" type="button" data-filter="${f}" aria-pressed="${S.filter===f}">${l} (${cnt(f)})</button>`;
+  const arrow=k=>S.sort.k===k?(S.sort.d>0?' ↑':' ↓'):'';
+  const rows=list.map(p=>{
+    const c=contactable(p),f=checks(p),on=S.sel.has(p.id),open=S.open.has(p.id),m=months(p.due,S.today);
+    return `<tr class="${c?'':'off'} ${on?'sel':''} ${f.length&&c?'flag':''}">
+      <td><input type="checkbox" data-id="${p.id}" ${on?'checked':''} ${c?'':'disabled'} aria-label="Select ${esc(p.name)}"></td>
+      <td><b>${esc(p.name)}</b> <span class="muted">${p.age}</span></td>
+      <td>${fmt(p.visit)}${rare(p)?'<div><span class="tag dmp">Rare visitor</span></div>':''}</td>
+      <td class="num">${fmt(p.due)}<div class="muted">${m<1?'this month':m<24?m+' months':Math.floor(m/12)+' years'} overdue</div></td>
+      <td>${c?`${p.channel} <span class="muted">${esc(mask(p))}</span>`:'<span class="tag no">No consent</span>'}</td>
+      <td>${!c?'<span class="muted">Shown, never contacted</span>':f.length?f.map(x=>`<span class="tag chk">${esc(x.t)}</span>`).join(''):S.rules==='improved'?'<span class="tag ok">Ready</span>':'<span class="muted">not checked</span>'}</td>
+      <td><button class="link" type="button" data-open="${p.id}" aria-expanded="${open}">${open?'Hide':'Why due?'}</button><button class="link" type="button" data-rm="${p.id}">Remove…</button></td></tr>
+      ${open?`<tr class="detail"><td colspan="7"><div class="why">
+        <div><h3>Why this patient is due</h3>${esc(p.why)}</div>
+        <div><h3>Record note</h3>${p.note?esc(p.note):'<span class="muted">No note</span>'}</div>
+        <div><h3>Review checks</h3>${S.rules!=='improved'?'<span class="muted">Checks are off in the baseline rule set.</span>':f.length?f.map(x=>`<div style="margin-bottom:8px">${esc(x.t)}<div class="tools" style="margin-top:4px">
+          ${x.r?`<button class="btn small" type="button" data-quick="${p.id}" data-reason="${x.r}">Remove: ${x.r}</button>`:''}
+          ${x.k==='contact'?`<button class="btn small" type="button" data-fix="${p.id}">Mark contact corrected</button>`:''}
+          <button class="btn small" type="button" data-ack="${p.id}:${x.k}">Checked, keep on list</button></div></div>`).join(''):'<span class="tag ok">No open checks</span>'}</div>
+      </div></td></tr>`:''}`}).join('');
+  const removed=Object.entries(S.removed).map(([id,r])=>{const p=S.list.find(x=>x.id===id);return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(r)}</td><td><button class="link" data-undo="${id}" type="button">Undo</button></td></tr>`}).join('');
+  app.innerHTML=`
+  ${S.week>50?`<div class="notice">${S.hidden} reminded patients are hidden until ${fmt(addD('2026-12-09',56))} (8 weeks), unless a visit is recorded. After two reminders without a visit a patient is closed as “no response”.</div>`:''}
+  ${S.scen==='backlog'&&S.week===50?`<div class="notice chk">First run: ${a.length} patients are overdue. Work in weekly batches that fit the free check-up slots; “Trim to free slots” keeps the batch at ${SLOTS}. Sorting is by “due since”, oldest first, never by clinical risk.</div>`:''}
+  ${kpis()}
+  <div class="panel">
+    <div class="toolbar">
+      <div class="chips" role="group" aria-label="Filter">${chip('all','All')}${chip('ready','Ready')}${chip('check','Needs check')}${chip('rare','Rare visitors')}${chip('no','No consent')}</div>
+      <input type="search" id="q" placeholder="Search patient  ( / )" value="${esc(S.q)}" aria-label="Search patient by name">
+    </div>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th><span class="muted">Select</span></th><th><button type="button" data-sort="name">Patient${arrow('name')}</button></th><th><button type="button" data-sort="visit">Last visit${arrow('visit')}</button></th><th class="num"><button type="button" data-sort="due">Due since${arrow('due')}</button></th><th>Contact</th><th>Review checks</th><th>Actions</th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="7" class="muted" style="padding:24px">No patient matches this filter.</td></tr>'}</tbody></table></div>
+  </div>
+  ${rem?`<details open><summary>Removed this week (${rem})</summary><div class="panel"><table class="stack"><thead><tr><th>Patient</th><th>Reason</th><th>Action</th></tr></thead><tbody>${removed}</tbody></table></div></details>`:''}
+  ${logHtml()}`;
+  const nReady=a.filter(ready).length,over=S.sel.size>SLOTS;
+  const flaggedSel=[...S.sel].filter(id=>checks(S.list.find(p=>p.id===id)).length).length;
+  bar.innerHTML=`<span><b>${S.sel.size}</b> selected${flaggedSel?` · <span style="color:var(--chk)"><b>${flaggedSel}</b> with an open check</span>`:''}${over?` · <span style="color:var(--bad)"><b>more than the free slots</b></span>`:''}</span>
+    <span class="tools"><button class="btn" id="all" type="button" ${nReady?'':'disabled'}>Select all ready (${nReady})</button>
+    ${over?'<button class="btn" id="trim" type="button">Trim to free slots</button>':''}
+    <button class="btn" id="none" type="button" ${S.sel.size?'':'disabled'}>Clear</button>
+    <button class="btn primary" id="toPreview" type="button" ${S.sel.size?'':'disabled'}>Preview reminder (${S.sel.size})</button></span>`;
+}
+function logHtml(){return `<details><summary>Activity log (${S.log.length})</summary><div class="panel"><ul class="log">${S.log.map(l=>`<li><time>${l.at}</time>${esc(l.t)}</li>`).join('')}</ul></div></details>`}
+
+const MSG='Guten Tag, Ihr Gesundheits-Check-up in der Praxis Dr. Balan ist fällig. Bitte rufen Sie uns an unter [Telefonnummer] oder buchen Sie online. Ihr Praxisteam';
+const GLOSS='“Hello, your health check-up at Praxis Dr. Balan is due. Please call us on [phone] or book online. Your practice team.” The check-up is offered to every adult, so the text reveals no illness.';
+function renderPreview(){
+  document.getElementById('title').textContent='Preview reminder';
+  const sel=S.list.filter(p=>S.sel.has(p.id)),sms=sel.filter(p=>p.channel==='SMS').length,flag=sel.filter(p=>checks(p).length);
+  const t=MSG;
+  app.innerHTML=`${flag.length?`<div class="notice chk"><b>${flag.length} selected patients still have an open check:</b> ${flag.map(p=>esc(p.name)).join(', ')}. Go back to resolve them, or send anyway.</div>`:''}
+  <div class="panel"><div class="split">
+    <div><h2>One message for every selected patient</h2>
+      <div class="msg" lang="de">${esc(t)}</div>
+      <p class="sub">${GLOSS}</p>
+      <p class="sub"><b>Draft text:</b> wording and channel need the data protection officer's approval before any real use.</p>
+      <p class="sub"><b>Channel still open:</b> T2med can already print recall letters; SMS and e-mail are shown here as a simulation only.</p></div>
+    <div><h2>On the patient's phone</h2><div class="phone"><div class="bubble" lang="de">${esc(t)}</div></div>
+      <p class="sub" style="margin-top:12px"><b>${sel.length}</b> recipients · ${sms} by SMS · ${sel.length-sms} by e-mail</p></div>
+  </div></div>${logHtml()}`;
+  bar.innerHTML=`<button class="btn" id="back" type="button">Back to list</button><button class="btn primary" id="send" type="button">Send ${sel.length} reminders (simulated)</button>`;
+}
+function renderStatus(){
+  document.getElementById('title').textContent='Reminder status';
+  const r=S.results,done=r.filter(x=>x.s!=='wait').length,fail=r.filter(x=>x.s==='bad').length,ok=r.filter(x=>x.s==='ok').length,bk=r.filter(x=>S.booked.has(x.p.id)).length;
+  app.innerHTML=`<div class="panel" style="padding:16px 18px;margin-bottom:12px"><h2>${done<r.length?`Sending… ${done} of ${r.length}`:`${ok} reminders sent (simulated)${fail?`, ${fail} failed`:''}`}</h2>
+    <div class="prog"><i style="width:${done/r.length*100}%"></i></div>
+    ${done===r.length?`<p class="sub">Booked after reminder, entered by the MFA: <b>${bk}</b> of ${ok}. ${fail?'Failed contacts stay on next week’s list. The improved rules would have flagged them before sending.':''}</p>`:''}</div>
+  <div class="panel scroll"><table class="stack"><thead><tr><th>Patient</th><th>Channel</th><th>Status</th><th>Next</th></tr></thead><tbody>
+  ${r.map((x,j)=>`<tr class="${j===S.lastDone?'fresh':''}"><td><b>${esc(x.p.name)}</b></td><td>${x.p.channel} <span class="muted">${esc(mask(x.p))}</span></td>
+    <td class="st ${x.s}">${x.s==='wait'?'Queued…':x.s==='ok'?`Reminded on ${fmt(S.today)}`:'Failed: contact invalid'}</td>
+    <td>${x.s==='ok'?(S.booked.has(x.p.id)?'<span class="tag ok">Visit booked</span>':`<button class="btn small" type="button" data-book="${x.p.id}">Record booking (simulated)</button>`):x.s==='bad'?'Stays on next week’s list':''}</td></tr>`).join('')}
+  </tbody></table></div>${logHtml()}`;
+  bar.innerHTML=`<span class="sub">Booking itself is out of scope; the button only records it.</span><button class="btn primary" id="next" type="button" ${done<r.length?'disabled':''}>Go to next week (simulated)</button>`;
+}
+
+/* ---------- actions ---------- */
+const toastEl=document.getElementById('toast');let toastTimer,undoFn=null;
+function toast(msg,undo){document.getElementById('toastMsg').textContent=msg;undoFn=undo;document.getElementById('toastUndo').hidden=!undo;toastEl.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toastEl.hidden=true;undoFn=null},5000)}
+document.getElementById('toastUndo').addEventListener('click',()=>{if(undoFn){undoFn();undoFn=null}toastEl.hidden=true});
+function removeP(id,reason){const p=S.list.find(x=>x.id===id);S.removed[id]=reason;S.sel.delete(id);S.open.delete(id);log(`Removed ${p.name}: ${reason}.`);render();
+  toast(`${p.name} removed: ${reason}`,()=>{delete S.removed[id];log(`Undo: ${p.name} back on the list.`);render()})}
+
+const dlg=document.getElementById('dlg');let rmId=null;
+document.getElementById('reasons').innerHTML=REASONS.map((r,i)=>`<label><input type="radio" name="reason" value="${r}" ${i?'':'required'}> ${r}</label>`).join('');
+dlg.addEventListener('close',()=>{if(dlg.returnValue==='ok'&&rmId){const v=new FormData(document.getElementById('dlgForm')).get('reason');if(v)removeP(rmId,v)}rmId=null});
+
+app.addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;const p=S.list.find(x=>x.id===id);
+  if(e.target.checked){S.sel.add(id);if(checks(p).length)toast(`${p.name} has an open check. Please review before sending.`)}else S.sel.delete(id);render()});
+app.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;const pos=e.target.selectionStart;render();const q=document.getElementById('q');q.focus();q.setSelectionRange(pos,pos)}});
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.filter){S.filter=d.filter;render()}
+  if(d.sort){S.sort={k:d.sort,d:S.sort.k===d.sort?-S.sort.d:1};render()}
+  if(d.open){S.open.has(d.open)?S.open.delete(d.open):S.open.add(d.open);render()}
+  if(d.rm){rmId=d.rm;const p=S.list.find(x=>x.id===d.rm);const sug=checks(p).find(x=>x.r);
+    document.getElementById('dlgWho').textContent=`${p.name}, ${p.age}. A reason is required.`;document.getElementById('dlgForm').reset();
+    if(sug){const r=document.querySelector(`#reasons input[value="${sug.r}"]`);if(r)r.checked=true}
+    dlg.returnValue='';dlg.showModal()}
+  if(d.quick)removeP(d.quick,d.reason);
+  if(d.ack){const[id,k]=d.ack.split(':');S.ack.add(d.ack);log(`Check “${k}” confirmed for ${S.list.find(p=>p.id===id).name}; kept on list.`);render()}
+  if(d.fix){const p=S.list.find(x=>x.id===d.fix);p.fixed=true;log(`Contact for ${p.name} marked as corrected (simulated).`);toast(`Contact for ${p.name} marked as corrected`);render()}
+  if(d.undo){const p=S.list.find(x=>x.id===d.undo);delete S.removed[d.undo];log(`Undo: ${p.name} back on the list.`);render()}
+  if(d.book){S.booked.add(d.book);log(`Booking recorded for ${S.list.find(p=>p.id===d.book).name} (simulated).`);render()}
+});
+bar.addEventListener('click',e=>{
+  const id=e.target.closest('button')?.id;
+  if(id==='all'){const n=active().filter(ready);n.forEach(p=>S.sel.add(p.id));log(`Selected all ready patients (${n.length}).`);render()}
+  if(id==='trim'){[...S.sel].map(i=>S.list.find(p=>p.id===i)).sort((a,b)=>a.due<b.due?-1:1).slice(SLOTS).forEach(p=>S.sel.delete(p.id));log('Selection trimmed to free slots, oldest due first.');render()}
+  if(id==='none'){S.sel.clear();render()}
+  if(id==='toPreview'){S.step='preview';render();scrollTo(0,0)}
+  if(id==='back'){S.step='list';render()}
+  if(id==='send'){S.results=S.list.filter(p=>S.sel.has(p.id)).sort((a,b)=>a.due<b.due?-1:1).map(p=>({p,s:'wait'}));S.step='status';log(`Sending ${S.results.length} reminders (simulated).`);render();scrollTo(0,0);
+    let i=0;const iv=setInterval(()=>{const x=S.results[i];x.s=validContact(x.p)?'ok':'bad';S.lastDone=i;if(x.s==='bad')log(`Failed: ${x.p.name}, contact invalid.`);i++;if(i>=S.results.length){clearInterval(iv);log(`Done: ${S.results.filter(r=>r.s==='ok').length} sent.`)}if(S.step==='status')render()},reduce?0:180)}
+  if(id==='next'){const done=new Set(S.results.filter(x=>x.s==='ok').map(x=>x.p.id));
+    S.list=S.list.filter(p=>!done.has(p.id)&&!S.removed[p.id]);S.hidden+=done.size;S.week++;S.today=addD(S.today,7);
+    Object.assign(S,{sel:new Set(),removed:{},open:new Set(),results:null,step:'list',filter:'all',dupOf:findDups(S.list)});log(`Moved to week ${S.week}.`);render();scrollTo(0,0)}
+});
+document.querySelectorAll('[data-rules]').forEach(b=>b.addEventListener('click',()=>{S.rules=b.dataset.rules;if(S.filter==='check')S.filter='all';log(`Rule set: ${S.rules==='improved'?'improved (with review checks)':'baseline (due rule only)'}.`);render()}));
+document.getElementById('scen').addEventListener('change',e=>reset(e.target.value));
+document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement?.tagName!=='INPUT'){const q=document.getElementById('q');if(q){e.preventDefault();q.focus()}}});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let t0=null,tick=null;const tb=document.getElementById('timerBtn'),tt=document.getElementById('timer');
+tb.addEventListener('click',()=>{
+  if(tick){clearInterval(tick);tick=null;tb.textContent='Restart test timer';log(`Test timer stopped at ${tt.textContent}.`);render();return}
+  t0=Date.now();tb.textContent='Stop test timer';log('Test timer started.');
+  tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);tt.textContent=`${pad(Math.floor(s/60))}:${pad(s%60)}`},500);
+});
+
+reset('week');
+}
+</script>
+</body>
+</html>
