@@ -4,8 +4,7 @@ __pycache__/
 .venv/
 .ipynb_checkpoints/
 
-# Data: never commit (download from Kaggle, see data/README.md)
-data/raw/
+# Data: raw Olist CSVs ARE committed in data/raw/ (decision D9). Generated files are not.
 data/processed/
 *.duckdb
 *.duckdb.wal

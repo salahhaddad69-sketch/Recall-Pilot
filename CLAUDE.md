@@ -8,7 +8,8 @@
 - **Feature freeze: Fri 16 Jan 2027.** After that, only fixes, tests, docs and slides.
 
 ## Data rules
-- Never commit Olist CSVs, `*.duckdb` or `*.parquet` files. `data/raw/` and `data/processed/` are git-ignored. Everyone downloads the data from Kaggle.
+- The 9 raw Olist CSVs are committed in `data/raw/` (decision D9) so a clone works without Kaggle. Never edit them: all cleaning happens in `src/`.
+- Never commit generated files (`*.duckdb`, `*.parquet`, `data/processed/`).
 - Leakage rules (brief, section 4.4):
   - `order_delivered_customer_date` is used **only** to build the label.
   - `order_status` is used **only** to filter, never as a feature.
