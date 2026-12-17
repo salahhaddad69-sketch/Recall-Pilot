@@ -28,7 +28,7 @@ flowchart LR
 | Area | State |
 |---|---|
 | Project brief | ✅ Done: [`docs/project-brief/`](docs/project-brief/) |
-| Data download and ingestion script | ✅ Script ready: [`src/01_ingest_and_check.py`](src/01_ingest_and_check.py) |
+| Data and ingestion script | ✅ Raw data in `data/raw/`; script runs: 96,304 clean delivered orders, 6.78% late |
 | Problem, feasibility, scope documents | ⏳ Not started (milestone M1) |
 | Baseline, model, app | ⏳ Not started (milestones M2–M3) |
 
@@ -67,7 +67,7 @@ Roles are provisional: swap them in this table if strengths differ.
 | [`docs/`](docs/) | Project brief, problem & value, feasibility, scope & roadmap, decision log | 1, 2, 3 |
 | [`references/`](references/) | Frozen inputs: capstone requirements | All |
 | [`research/`](research/) | Proxy user interviews and usability tests (anonymised) | 1, 6 |
-| [`data/`](data/) | How to get the data. CSVs and processed files are **not committed** | 5 |
+| [`data/`](data/) | Raw Olist CSVs (`data/raw/`). Processed files are **not committed** | 5 |
 | [`src/`](src/) | Reproducible pipeline: ingest → features → baseline → model → score | 4, 5 |
 | [`notebooks/`](notebooks/) | EDA and modelling notebooks | 4, 7 |
 | [`app/`](app/) | Streamlit Control Tower | 6 |
@@ -84,7 +84,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-**Get the data:** download the zip from the [Kaggle page](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (Kaggle account needed) and unzip the CSVs into `data/raw/`. See [`data/README.md`](data/README.md).
+**Data:** the 9 Olist CSVs are already in `data/raw/` (see [`data/README.md`](data/README.md)). No Kaggle account needed.
 
 **Run the pipeline:**
 

@@ -1,14 +1,26 @@
 # Data
 
-**Nothing in this folder is committed except this README.** `data/raw/` and `data/processed/` are git-ignored.
+The **9 raw Olist CSVs are committed in `data/raw/`** (decision D9), so `git clone` gives you the data. Don't edit them: all cleaning happens in `src/`. Generated files (`data/processed/`, `*.duckdb`) are git-ignored.
 
 ## Source
 [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) on Kaggle. Licence: CC BY-NC-SA 4.0. Real, anonymised orders, 2016–2018.
 
 ## How to get it
-1. Sign in to Kaggle and open the dataset page.
-2. Click **Download → Download dataset as zip** (about 45 MB).
-3. Unzip the 9 CSV files into `data/raw/`. You can also keep them elsewhere and set `OLIST_RAW_DIR` (see `src/01_ingest_and_check.py`).
+Nothing to do: the files come with the repo. They were downloaded from Kaggle on 17 Dec 2026 (dataset version 2, zip 45 MB). To refresh them, download the zip from the Kaggle page and replace the files in `data/raw/`.
+
+Licence note: CC BY-NC-SA 4.0. Non-commercial use only; credit "Olist" and Kaggle as the source.
+
+## Data check (first run, 17 Dec 2026)
+| Check | Result |
+|---|---|
+| Orders | 99,441 (96,478 delivered) |
+| Order items / sellers / products | 112,650 / 3,095 / 32,951 |
+| Geolocation rows | 1,000,163 |
+| Clean delivered orders in `orders_base` | **96,304** |
+| Late orders (date-level vs estimate) | **6.78%** |
+| Purchase dates | 15 Sep 2016 – 29 Aug 2018 |
+| Orders with no seller or customer location | 478 |
+| Products with no category | 610 |
 
 ## Which files we use (brief, section 4.4)
 

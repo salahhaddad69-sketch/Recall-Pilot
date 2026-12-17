@@ -12,3 +12,4 @@ Newest last. Every scope change, assumption or deviation from the brief goes her
 | D6 | _open_ | Definition of "late": any delay vs estimated date (date-level)? | Kickoff decision | |
 | D7 | _open_ | Daily team capacity N for top-N evaluation | Kickoff decision | |
 | D8 | _open_ | Midpoint presentation date (assumed 12 Jan) | Confirm with the course team | |
+| D9 | 2026-12-17 | Commit the 9 raw Olist CSVs to `data/raw/` (about 125 MB) | The team asked for the data in the repo so a clone works without Kaggle accounts. Licence CC BY-NC-SA allows non-commercial sharing with attribution. Replaces the earlier "no data in git" rule | Salah |

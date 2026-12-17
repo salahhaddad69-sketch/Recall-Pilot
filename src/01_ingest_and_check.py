@@ -1,4 +1,4 @@
-"""
+r"""
 Step 1 - Data ingestion and quality check (Olist capstone, Option B).
 
 What it does:
@@ -12,7 +12,7 @@ How to run (from the repository root):
   pip install -r requirements.txt
   python src/01_ingest_and_check.py
 
-The CSV files are expected in data/raw/. If they are somewhere else, set OLIST_RAW_DIR, e.g.
+The CSV files are committed in data/raw/. To read them from another folder, set OLIST_RAW_DIR, e.g.
   set OLIST_RAW_DIR=C:\AI PM project\datasets\archive      (Windows)
 """
 import os
